@@ -1,32 +1,39 @@
-version: '3.8'
-
 services:
   db:
     image: mysql:8.0
+    restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-kevoxx}
+      MYSQL_USER: ${MYSQL_USER:-kevoxx}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-kevoxxpass}
     ports:
       - "3306:3306"
     volumes:
       - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-rootpass}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
   app:
     build:
       context: .
       dockerfile: Dockerfile
+    restart: unless-stopped
     environment:
-      DATABASE_URL: mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE}
-      JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: mysql://${MYSQL_USER:-kevoxx}:${MYSQL_PASSWORD:-kevoxxpass}@db:3306/${MYSQL_DATABASE:-kevoxx}
+      JWT_SECRET: ${JWT_SECRET:-troque-esta-chave-em-producao-com-no-minimo-32-caracteres}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@kevoxx.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       NODE_ENV: production
-      OWNER_OPEN_ID: ${OWNER_OPEN_ID}
-      VITE_APP_ID: ${VITE_APP_ID}
-      OAUTH_SERVER_URL: ${OAUTH_SERVER_URL}
-      VITE_OAUTH_PORTAL_URL: ${VITE_OAUTH_PORTAL_URL}
+      PORT: 3000
     ports:
       - "3000:3000"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
 volumes:
   db_data:

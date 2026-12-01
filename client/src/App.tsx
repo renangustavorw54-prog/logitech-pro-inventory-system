@@ -13,10 +13,13 @@ import Alerts from "./pages/Alerts";
 import History from "./pages/History";
 import Reports from "./pages/Reports";
 import Financial from "./pages/Financial";
+import Login from "./pages/Login";
+import Users from "./pages/Users";
 
 function Router() {
   return (
     <Switch>
+      <Route path={"/login"} component={Login} />
       <Route path={"/"}>
         <DashboardLayout>
           <Home />
@@ -55,6 +58,11 @@ function Router() {
       <Route path={"/financial"}>
         <DashboardLayout>
           <Financial />
+        </DashboardLayout>
+      </Route>
+      <Route path={"/users"}>
+        <DashboardLayout>
+          <Users />
         </DashboardLayout>
       </Route>
       <Route path={"/404"} component={NotFound} />

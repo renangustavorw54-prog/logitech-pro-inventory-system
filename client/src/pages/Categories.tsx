@@ -1,58 +1,67 @@
+import { useState } from "react";
+import { FolderOpen, Pencil, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { usePermissions } from "@/hooks/usePermissions";
+import { formatDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Pencil, Trash2, FolderOpen } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
 
 export default function Categories() {
+  const { canCreate, canUpdate, canDelete } = usePermissions();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<any>(null);
 
-  const { data: categories, isLoading, refetch } = trpc.categories.list.useQuery();
+  const utils = trpc.useUtils();
+  const { data: categories, isLoading } = trpc.categories.list.useQuery();
   const createMutation = trpc.categories.create.useMutation();
   const updateMutation = trpc.categories.update.useMutation();
   const deleteMutation = trpc.categories.delete.useMutation();
 
-  const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    
+  const refresh = () => utils.categories.list.invalidate();
+
+  const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
     try {
       await createMutation.mutateAsync({
-        name: formData.get("name") as string,
-        description: formData.get("description") as string || undefined,
+        name: String(form.get("name")),
+        description: (form.get("description") as string) || undefined,
       });
-      
       toast.success("Categoria criada com sucesso!");
       setIsCreateOpen(false);
-      refetch();
+      refresh();
     } catch (error: any) {
       toast.error(error.message || "Erro ao criar categoria");
     }
   };
 
-  const handleEdit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    
+  const handleEdit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
     try {
       await updateMutation.mutateAsync({
         id: editingCategory.id,
-        name: formData.get("name") as string,
-        description: formData.get("description") as string || undefined,
+        name: String(form.get("name")),
+        description: (form.get("description") as string) || undefined,
       });
-      
       toast.success("Categoria atualizada com sucesso!");
       setIsEditOpen(false);
       setEditingCategory(null);
-      refetch();
+      refresh();
     } catch (error: any) {
       toast.error(error.message || "Erro ao atualizar categoria");
     }
@@ -60,13 +69,15 @@ export default function Categories() {
 
   const handleDelete = async (id: number, name: string) => {
     if (!confirm(`Tem certeza que deseja excluir a categoria "${name}"?`)) return;
-    
     try {
       await deleteMutation.mutateAsync({ id });
       toast.success("Categoria excluída com sucesso!");
-      refetch();
+      refresh();
     } catch (error: any) {
-      toast.error(error.message || "Erro ao excluir categoria");
+      toast.error(
+        error.message ||
+          "Não foi possível excluir: verifique se não há produtos usando esta categoria."
+      );
     }
   };
 
@@ -76,7 +87,7 @@ export default function Categories() {
         <h1 className="text-3xl font-bold">Categorias</h1>
         <Card>
           <CardContent className="pt-6">
-            <div className="h-64 bg-muted animate-pulse rounded"></div>
+            <div className="h-64 bg-muted animate-pulse rounded" />
           </CardContent>
         </Card>
       </div>
@@ -90,37 +101,39 @@ export default function Categories() {
           <h1 className="text-3xl font-bold">Categorias</h1>
           <p className="text-muted-foreground">Organize seus produtos por categorias</p>
         </div>
-        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Nova Categoria
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Criar Nova Categoria</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleCreate} className="space-y-4">
-              <div>
-                <Label htmlFor="name">Nome da Categoria *</Label>
-                <Input id="name" name="name" required />
-              </div>
-              <div>
-                <Label htmlFor="description">Descrição</Label>
-                <Textarea id="description" name="description" rows={3} />
-              </div>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={createMutation.isPending}>
-                  {createMutation.isPending ? "Criando..." : "Criar"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+        {canCreate && (
+          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                Nova Categoria
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Criar Nova Categoria</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleCreate} className="space-y-4">
+                <div>
+                  <Label htmlFor="name">Nome da Categoria *</Label>
+                  <Input id="name" name="name" required />
+                </div>
+                <div>
+                  <Label htmlFor="description">Descrição</Label>
+                  <Textarea id="description" name="description" rows={3} />
+                </div>
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>
+                    Cancelar
+                  </Button>
+                  <Button type="submit" disabled={createMutation.isPending}>
+                    {createMutation.isPending ? "Criando..." : "Criar"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+        )}
       </div>
 
       <Card>
@@ -143,26 +156,30 @@ export default function Categories() {
                   <TableRow key={category.id}>
                     <TableCell className="font-medium">{category.name}</TableCell>
                     <TableCell>{category.description || "—"}</TableCell>
-                    <TableCell>{new Date(category.createdAt).toLocaleDateString('pt-BR')}</TableCell>
+                    <TableCell>{formatDate(category.createdAt)}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            setEditingCategory(category);
-                            setIsEditOpen(true);
-                          }}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          onClick={() => handleDelete(category.id, category.name)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        {canUpdate && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setEditingCategory(category);
+                              setIsEditOpen(true);
+                            }}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {canDelete && (
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => handleDelete(category.id, category.name)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -178,7 +195,6 @@ export default function Categories() {
         </CardContent>
       </Card>
 
-      {/* Edit Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
         <DialogContent>
           <DialogHeader>
@@ -192,13 +208,22 @@ export default function Categories() {
               </div>
               <div>
                 <Label htmlFor="edit-description">Descrição</Label>
-                <Textarea id="edit-description" name="description" rows={3} defaultValue={editingCategory.description || ""} />
+                <Textarea
+                  id="edit-description"
+                  name="description"
+                  rows={3}
+                  defaultValue={editingCategory.description || ""}
+                />
               </div>
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => {
-                  setIsEditOpen(false);
-                  setEditingCategory(null);
-                }}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setIsEditOpen(false);
+                    setEditingCategory(null);
+                  }}
+                >
                   Cancelar
                 </Button>
                 <Button type="submit" disabled={updateMutation.isPending}>

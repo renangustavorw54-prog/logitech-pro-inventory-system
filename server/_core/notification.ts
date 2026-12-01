@@ -69,17 +69,15 @@ export async function notifyOwner(
   const { title, content } = validatePayload(payload);
 
   if (!ENV.forgeApiUrl) {
-    throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: "Notification service URL is not configured.",
-    });
+    // Sem serviço de notificação configurado, apenas registra no log.
+    // Nunca lança erro: um alerta não pode impedir uma movimentação de estoque.
+    console.info(`[Notification] (sem serviço configurado) ${title}\n${content}`);
+    return false;
   }
 
   if (!ENV.forgeApiKey) {
-    throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: "Notification service API key is not configured.",
-    });
+    console.info(`[Notification] (sem API key) ${title}\n${content}`);
+    return false;
   }
 
   const endpoint = buildEndpointUrl(ENV.forgeApiUrl);

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { protectedProcedure, router } from "../_core/trpc";
 import * as db from "../db";
 import { requirePermission } from "../auth/middleware";
@@ -42,7 +43,17 @@ export const categoriesRouter = router({
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
       requirePermission(ctx.user.role as any, "DELETE");
-      await db.deleteCategory(input.id);
+      try {
+        await db.deleteCategory(input.id);
+      } catch (error) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message:
+            error instanceof Error
+              ? error.message
+              : "Não foi possível excluir esta categoria.",
+        });
+      }
       return { success: true };
     }),
 });

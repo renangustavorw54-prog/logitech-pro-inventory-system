@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal } from "drizzle-orm/mysql-core";
+import { boolean, int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -9,6 +9,9 @@ export const users = mysqlTable("users", {
   name: text("name"),
   email: varchar("email", { length: 320 }),
   loginMethod: varchar("loginMethod", { length: 64 }),
+  /** Hash scrypt da senha. Nulo para usuários criados por login externo. */
+  passwordHash: varchar("passwordHash", { length: 255 }),
+  isActive: boolean("isActive").notNull().default(true),
   role: mysqlEnum("role", ["ADMIN", "ESTOQUE", "VISUALIZACAO"]).default("VISUALIZACAO").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

@@ -1,67 +1,110 @@
-# Controle Fácil de Estoque
+# Kevoxx — Sistema de Gestão de Estoque
 
-## Cansado de Perder Dinheiro com Estoque Desorganizado?
+Sistema web de controle de estoque para pequenos e médios negócios: produtos, categorias, entradas e saídas, alertas de estoque baixo, relatórios em PDF/Excel, análise financeira (ROI e probabilidade de venda) e gestão de usuários com três níveis de permissão.
 
-Se você tem uma loja, oficina, almoxarifado ou qualquer pequeno negócio, sabe o desafio que é controlar o estoque. Perdas, produtos parados, falta de itens essenciais na hora da venda... tudo isso impacta diretamente o seu lucro e a satisfação do seu cliente.
+Stack: React 19 + Vite 7 + Tailwind 4 + tRPC 11 + Express + Drizzle ORM + MySQL/MariaDB.
 
-Soluções caras e complexas como o SAP não fazem sentido para a sua realidade. Você precisa de algo que funcione, seja fácil de usar e caiba no seu bolso.
+![Dashboard](assets/marketing/dashboard.webp)
 
-## A Solução Simples e Eficaz para o Seu Negócio
+## Funcionalidades
 
-O **Controle Fácil de Estoque** é o sistema que organiza seu almoxarifado, evita perdas e mostra alertas em tempo real. Desenvolvido para pequenos e médios negócios, ele oferece:
+| Módulo | O que faz |
+| --- | --- |
+| Dashboard | Total de produtos, itens abaixo do mínimo, valor do inventário, gráfico de entradas/saídas e últimas movimentações |
+| Produtos | CRUD com categoria, estoque mínimo, preço, custo e status (OK/BAIXO) |
+| Categorias | CRUD com bloqueio de exclusão quando há produtos vinculados |
+| Movimentações | Entrada e saída de estoque em transação atômica, com observações |
+| Alertas | Lista de produtos críticos e baixos |
+| Histórico | Todas as transações com filtro de período |
+| Relatórios | Totais do período, gráficos por produto, top 10 movimentados, exportação PDF e Excel |
+| Financeiro | Investimento total, lucro potencial, ROI por produto e probabilidade de venda |
+| Usuários | Criação de contas, troca de papel, redefinição de senha e desativação (somente ADMIN) |
 
-*   **Controle Total:** Gerencie entradas e saídas de produtos de forma intuitiva.
-*   **Visão Clara:** Dashboards e relatórios simples que mostram o que você precisa saber sobre seu estoque.
-*   **Alertas Inteligentes:** Saiba quando um produto está acabando antes que seja tarde demais.
-*   **Economia:** Evite perdas por validade, extravio ou excesso de estoque.
-*   **Simplicidade:** Uma interface amigável, sem a complexidade de sistemas corporativos.
+### Perfis de acesso
 
-**Ideal para:** Lojas, oficinas, almoxarifados, depósitos e qualquer pequeno negócio que precise de um controle de estoque eficiente sem complicação.
+| Papel | Pode |
+| --- | --- |
+| **ADMIN** | Tudo, incluindo gestão de usuários |
+| **ESTOQUE** | Criar/editar produtos e categorias, registrar movimentações, exportar relatórios |
+| **VISUALIZACAO** | Consultar estoque, alertas e relatórios; exportar |
 
-## 📸 Veja o Sistema em Ação
+As permissões são aplicadas no servidor (não apenas escondidas na tela).
 
-### Dashboard Inteligente
-![Dashboard do Sistema](assets/marketing/dashboard.png)
-*Tenha uma visão geral do seu estoque, alertas e movimentações em tempo real.*
+## Como rodar
 
-### Controle de Produtos
-![Gestão de Produtos](assets/marketing/produtos.png)
-*Cadastre e gerencie seus itens com facilidade, definindo níveis mínimos para alertas.*
+### 1. Pré-requisitos
 
-### Relatórios e Análises
-![Relatórios](assets/marketing/relatorios.png)
-*Gere relatórios profissionais e analise o giro do seu estoque para tomar melhores decisões.*
+- Node.js 22+ e pnpm 10
+- MySQL 8 ou MariaDB 10.6+
 
----
+### 2. Configurar
 
-## 🚀 Experimente Agora
+```bash
+cp .env.example .env
+# edite DATABASE_URL, JWT_SECRET e ADMIN_EMAIL/ADMIN_PASSWORD
+```
 
-### 🚀 Em Breve: Demo Online e Vídeo de Demonstração!
+`JWT_SECRET` é obrigatório (mínimo de 32 caracteres). Gere com:
 
-Estamos preparando uma demo online interativa e um vídeo curto para você ver o **Controle Fácil de Estoque** em ação. Fique ligado!
+```bash
+openssl rand -base64 48
+```
 
-*Enquanto isso, entre em contato para uma demonstração personalizada!*
+### 3. Banco e aplicação
 
-## Planos Feitos Para Você
+```bash
+pnpm install
+pnpm db:migrate   # cria as tabelas
+pnpm dev          # http://localhost:3000
+```
 
-Escolha o plano que melhor se adapta à sua necessidade:
+No primeiro boot o sistema cria o administrador informado em `ADMIN_EMAIL`/`ADMIN_PASSWORD`. Se `ADMIN_PASSWORD` ficar vazio, uma senha aleatória é gerada e impressa no log — troque-a depois em **Usuários**.
 
-| Plano             | Descrição                                         | Preço Sugerido |
-| :---------------- | :------------------------------------------------ | :------------- |
-| 👉 **Plano Básico** | Controle simples, painel, instalar local          | R$ 500         |
-| 👉 **Plano Intermediário** | Deploy online + suporte 30 dias                   | R$ 1.500       |
-| 👉 **Plano Premium** | Customização + relatórios extras                  | R$ 3.000+      |
+### 4. Produção
 
-## Pronto para Organizar Seu Estoque e Aumentar Seus Lucros?
+```bash
+pnpm build
+pnpm start:prod   # aplica migrações e sobe o servidor
+```
 
-Entre em contato e descubra como o **Controle Fácil de Estoque** pode transformar a gestão do seu negócio!
+O frontend é servido pelo próprio Express a partir de `dist/public`.
 
-### 📲 Gostou? Vamos conversar!
+## Telas
 
-Estou pronto para te ajudar a organizar seu estoque hoje mesmo. Escolha a melhor forma de contato:
+![Produtos](assets/marketing/produtos.webp)
+![Financeiro](assets/marketing/financeiro.webp)
+![Relatórios](assets/marketing/relatorios.webp)
+![Usuários](assets/marketing/usuarios.webp)
 
-*   **WhatsApp:** [Clique aqui para falar comigo](https://wa.me/5512991947726)
-*   **LinkedIn:** [Meu Perfil Profissional](https://www.linkedin.com/in/renangustavorw54?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app)
-*   **Email:** Renangustavorw54@gmail.com
+## Deploy
 
-**Diferencial:** Eu já trabalhei em almoxarifado e entendo exatamente a sua dor. Desenvolvi este sistema para ser a solução que eu gostaria de ter usado!
+Veja o [DEPLOY_GUIDE.md](DEPLOY_GUIDE.md) para Railway, Render e Docker (inclui `docker-compose.yml` com MySQL pronto).
+
+## Scripts
+
+| Comando | Descrição |
+| --- | --- |
+| `pnpm dev` | Servidor de desenvolvimento com recarga |
+| `pnpm build` | Compila frontend (`dist/public`) e servidor (`dist/index.js`, `dist/migrate.js`) |
+| `pnpm start` | Sobe o servidor já compilado (sem migrar) |
+| `pnpm start:prod` | Migra o banco e sobe o servidor |
+| `pnpm check` | Verificação de tipos |
+| `pnpm test` | Testes (Vitest) |
+| `pnpm db:generate` / `pnpm db:migrate` | Gera/aplica migrações do Drizzle |
+
+## Estrutura
+
+```
+client/src/pages/        telas (Dashboard, Produtos, Movimentações, Usuários...)
+client/src/hooks/        useAuth, usePermissions
+server/_core/            Express, tRPC, env, contexto
+server/auth/             senha (scrypt), sessão (JWT), middleware de permissão, seed do admin
+server/routers/          procedures tRPC por domínio
+server/services/         alertas, relatórios, PDF/Excel, análise financeira
+server/db.ts             acesso ao banco
+drizzle/                 schema e migrações
+```
+
+## Licença
+
+MIT — veja [LICENSE](LICENSE).

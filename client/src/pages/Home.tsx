@@ -122,8 +122,8 @@ export default function Home() {
                 <XAxis dataKey="date" />
                 <YAxis />
                 <Tooltip />
-                <Bar dataKey="entradas" fill="hsl(var(--chart-1))" name="Entradas" />
-                <Bar dataKey="saidas" fill="hsl(var(--chart-2))" name="Saídas" />
+                <Bar dataKey="entradas" fill="var(--chart-1)" name="Entradas" />
+                <Bar dataKey="saidas" fill="var(--chart-2)" name="Saídas" />
               </BarChart>
             </ResponsiveContainer>
           ) : (

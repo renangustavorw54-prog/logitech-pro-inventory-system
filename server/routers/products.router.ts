@@ -47,6 +47,7 @@ export const productsRouter = router({
       quantity: z.number().min(0, "Quantidade deve ser positiva").default(0),
       minStock: z.number().min(0, "Estoque mínimo deve ser positivo").default(5),
       price: z.string().regex(/^\d+(\.\d{1,2})?$/, "Preço inválido").default("0.00"),
+      cost: z.string().regex(/^\d+(\.\d{1,2})?$/, "Custo inválido").default("0.00"),
     }))
     .mutation(async ({ input, ctx }) => {
       requirePermission(ctx.user.role as any, "CREATE");
@@ -62,6 +63,7 @@ export const productsRouter = router({
       quantity: z.number().min(0, "Quantidade deve ser positiva").optional(),
       minStock: z.number().min(0, "Estoque mínimo deve ser positivo").optional(),
       price: z.string().regex(/^\d+(\.\d{1,2})?$/, "Preço inválido").optional(),
+      cost: z.string().regex(/^\d+(\.\d{1,2})?$/, "Custo inválido").optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       requirePermission(ctx.user.role as any, "UPDATE");

@@ -1,146 +1,71 @@
-# Guia de Deploy: Coloque o Sistema Online em 1 Clique
+# Guia de Deploy — Kevoxx
 
-Escolha a plataforma que você prefere e comece a usar o **Controle Fácil de Estoque** online em minutos!
+O que o deploy precisa fazer, em qualquer plataforma:
 
-## 🚀 Opção 1: Railway (Recomendado - Mais Fácil)
+1. `pnpm install --frozen-lockfile`
+2. `pnpm build` (gera `dist/public` com o frontend e `dist/index.js` + `dist/migrate.js`)
+3. `node dist/migrate.js` (cria/atualiza as tabelas)
+4. `node dist/index.js` (sobe o servidor na porta `PORT`)
 
-Railway é a forma mais simples e rápida de colocar o sistema online. Tudo é configurado automaticamente!
+## Variáveis de ambiente
 
-### Passos:
+| Variável | Obrigatória | Observação |
+| --- | --- | --- |
+| `DATABASE_URL` | sim | `mysql://usuario:senha@host:3306/kevoxx` |
+| `JWT_SECRET` | sim | mínimo 32 caracteres (`openssl rand -base64 48`) |
+| `ADMIN_EMAIL` | recomendada | e-mail do administrador criado no primeiro boot |
+| `ADMIN_PASSWORD` | recomendada | senha inicial do administrador |
+| `PORT` | não | padrão 3000 |
 
-1. **Clique no botão de deploy:**
-   [![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/template/deploy?repo=https://github.com/renangustavorw54-prog/logitech-pro-inventory-system)
+Não são mais necessárias: `OWNER_OPEN_ID`, `VITE_APP_ID`, `OAUTH_SERVER_URL`, `VITE_OAUTH_PORTAL_URL` (o login é próprio, por e-mail e senha).
 
-2. **Conecte sua conta GitHub** (se não tiver, crie uma gratuitamente)
+## Railway
 
-3. **Railway vai criar automaticamente:**
-   - Um servidor para o sistema
-   - Um banco de dados MySQL
-   - Um domínio público para acessar
+O arquivo `railway.json` já define build e start com migração:
 
-4. **Configure as variáveis obrigatórias:**
-   - `JWT_SECRET` - Use uma senha forte (ex: `sua_chave_super_secreta_123`)
-   - `OWNER_OPEN_ID` - Seu ID de usuário (pode ser qualquer valor único)
-   - `VITE_APP_ID` - ID da aplicação (pode ser qualquer valor)
+```json
+"buildCommand": "pnpm install --frozen-lockfile && pnpm build",
+"startCommand": "node dist/migrate.js && node dist/index.js"
+```
 
-5. **Clique em "Deploy"** e aguarde 2-3 minutos
+1. Crie um projeto e adicione um banco **MySQL**.
+2. Adicione o serviço a partir do repositório GitHub.
+3. Em *Variables*, defina `DATABASE_URL` (use a referência `${{MySQL.MYSQL_URL}}` do Railway), `JWT_SECRET`, `ADMIN_EMAIL` e `ADMIN_PASSWORD`.
+4. Deploy. O log deve mostrar `✅ Migrações aplicadas com sucesso.` e `🚀 KEVOXX ONLINE`.
 
-6. **Pronto!** Seu sistema estará online em um link como `seu-projeto.railway.app`
+## Render
 
-**Vantagens:**
-- Sem complicações, tudo automático
-- Banco de dados incluído
-- Domínio público gratuito
-- Suporte em português
+`render.yaml` já descreve o serviço web e o banco. Para criar manualmente:
 
----
+- Build Command: `pnpm install --frozen-lockfile && pnpm build`
+- Start Command: `node dist/migrate.js && node dist/index.js`
+- Health Check Path: `/health`
+- Variáveis: `DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`
 
-## 🔵 Opção 2: Render (Alternativa)
+## Docker / VPS
 
-Render é outra plataforma excelente para deploy rápido.
+```bash
+cp .env.example .env    # ajuste JWT_SECRET, ADMIN_* e as senhas do MySQL
+docker compose up -d --build
+```
 
-### Passos:
+O `docker-compose.yml` sobe MySQL 8 com healthcheck e a aplicação só inicia quando o banco responde. O `Dockerfile` usa build multi-stage (Node 22) e roda a migração antes do servidor.
 
-1. Acesse [Render.com](https://render.com)
+## Checklist pós-deploy
 
-2. Clique em **"New +"** → **"Web Service"**
+- [ ] `/health` responde `200`
+- [ ] Login com `ADMIN_EMAIL` funciona e a tela abre (sem página branca)
+- [ ] Criar categoria, produto e uma entrada de estoque
+- [ ] Exportar um PDF e um Excel em **Relatórios**
+- [ ] Criar um usuário **VISUALIZACAO** e confirmar que ele não vê botões de edição
+- [ ] Trocar a senha inicial do administrador
 
-3. Conecte seu repositório GitHub
+## Problemas comuns
 
-4. Configure:
-   - **Name:** `logitech-pro-inventory`
-   - **Runtime:** Node
-   - **Build Command:** `pnpm install && pnpm build`
-   - **Start Command:** `pnpm start`
-
-5. Adicione as variáveis de ambiente (mesmas do Railway)
-
-6. Clique em **"Create Web Service"**
-
-**Vantagens:**
-- Plano gratuito generoso
-- Bom desempenho
-- Fácil de usar
-
----
-
-## 🟢 Opção 3: Vercel (Para Desenvolvedores)
-
-Vercel é ideal se você quer máximo controle e performance.
-
-### Passos:
-
-1. Acesse [Vercel.com](https://vercel.com)
-
-2. Clique em **"New Project"**
-
-3. Importe seu repositório GitHub
-
-4. Configure:
-   - **Framework:** Other
-   - **Build Command:** `pnpm build`
-   - **Output Directory:** `dist`
-
-5. Adicione as variáveis de ambiente
-
-6. Clique em **"Deploy"**
-
-**Vantagens:**
-- Excelente performance
-- CDN global
-- Escalabilidade automática
-
----
-
-## 📋 Variáveis de Ambiente Necessárias
-
-Todas as plataformas acima pedirão para você configurar estas variáveis:
-
-| Variável | Descrição | Exemplo |
-|----------|-----------|---------|
-| `DATABASE_URL` | URL do banco MySQL | Gerada automaticamente pela plataforma |
-| `JWT_SECRET` | Chave de segurança | `sua_chave_super_secreta_123` |
-| `NODE_ENV` | Ambiente | `production` |
-| `OWNER_OPEN_ID` | ID do admin | `admin_user_123` |
-| `VITE_APP_ID` | ID da app | `app_123` |
-| `OAUTH_SERVER_URL` | (Opcional) URL OAuth | `https://seu-oauth.com` |
-| `VITE_OAUTH_PORTAL_URL` | (Opcional) Portal OAuth | `https://seu-oauth-portal.com` |
-
----
-
-## ✅ Após o Deploy
-
-1. **Acesse seu sistema:** Clique no link gerado pela plataforma
-2. **Faça login:** Use suas credenciais
-3. **Comece a usar:** Cadastre seus produtos e movimentações
-
----
-
-## 🆘 Problemas Comuns
-
-### "Erro de conexão com o banco de dados"
-- Verifique se a variável `DATABASE_URL` está configurada corretamente
-- Aguarde 2-3 minutos para o banco ficar pronto
-
-### "Página em branco ou erro 500"
-- Verifique os logs da plataforma
-- Certifique-se que `JWT_SECRET` está configurado
-- Reinicie o deploy
-
-### "Sistema muito lento"
-- Planos gratuitos têm limitações
-- Considere fazer upgrade para plano pago
-
----
-
-## 💡 Dica de Ouro
-
-**Para vender para seus clientes:**
-1. Faça o deploy em uma das plataformas acima
-2. Compartilhe o link com o cliente
-3. Cliente acessa e vê o sistema funcionando em tempo real
-4. Isso aumenta MUITO a confiança e a taxa de conversão!
-
----
-
-**Precisa de ajuda?** Entre em contato conosco!
+| Sintoma | Causa | Solução |
+| --- | --- | --- |
+| Tela branca no login | antigo OAuth sem variáveis | esta versão não usa OAuth; confirme que está rodando o build novo |
+| HTTP 500 ao listar produtos | migração não aplicada (`role enum('user','admin')`) | rode `node dist/migrate.js` |
+| `JWT_SECRET is required` | variável ausente | defina uma chave com 32+ caracteres |
+| PDF não gera | versão antiga do import do jsPDF | atualize para este commit |
+| "Banco de dados conectado" não aparece | `DATABASE_URL` inválida | teste a URL com `mysql` antes |

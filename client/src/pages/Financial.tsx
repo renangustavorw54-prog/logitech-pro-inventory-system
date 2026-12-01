@@ -1,16 +1,64 @@
+import { AlertTriangle, BarChart3, DollarSign, ShieldCheck, TrendingUp } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { formatBRL, formatNumber } from "@/lib/format";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DollarSign, TrendingUp, BarChart3, ShieldCheck, AlertTriangle } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 
-export default function Financial() {
-  const { data: stats, isLoading: statsLoading } = trpc.reports.financialStats.useQuery();
-  const { data: probabilities, isLoading: probLoading } = trpc.reports.probabilityAnalysis.useQuery({});
+const RISK_LABELS: Record<string, string> = {
+  LOW: "Baixo",
+  MEDIUM: "Médio",
+  HIGH: "Alto",
+};
 
-  if (statsLoading || probLoading) {
-    return <div className="p-8 text-center">Carregando análise financeira...</div>;
+export default function Financial() {
+  const statsQuery = trpc.financial.financialStats.useQuery();
+  const probabilityQuery = trpc.financial.probabilityAnalysis.useQuery({});
+
+  const isLoading = statsQuery.isLoading || probabilityQuery.isLoading;
+  const error = statsQuery.error ?? probabilityQuery.error;
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-3xl font-bold">Financeiro & Probabilidades</h1>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="h-64 bg-muted animate-pulse rounded" />
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-3xl font-bold">Financeiro & Probabilidades</h1>
+        <Card>
+          <CardContent className="py-12 text-center space-y-4">
+            <AlertTriangle className="mx-auto h-10 w-10 text-destructive" />
+            <p className="text-muted-foreground">
+              Não foi possível carregar a análise financeira: {error.message}
+            </p>
+            <Button
+              variant="outline"
+              onClick={() => {
+                statsQuery.refetch();
+                probabilityQuery.refetch();
+              }}
+            >
+              Tentar novamente
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const stats = statsQuery.data;
+  const probabilities = probabilityQuery.data ?? [];
 
   return (
     <div className="space-y-6">
@@ -26,9 +74,7 @@ export default function Financial() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              R$ {stats?.totalInvestment.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-            </div>
+            <div className="text-2xl font-bold">{formatBRL(stats?.totalInvestment)}</div>
             <p className="text-xs text-muted-foreground">Custo total do estoque</p>
           </CardContent>
         </Card>
@@ -40,7 +86,7 @@ export default function Financial() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-600">
-              R$ {stats?.totalPotentialProfit.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+              {formatBRL(stats?.totalPotentialProfit)}
             </div>
             <p className="text-xs text-muted-foreground">Expectativa de retorno</p>
           </CardContent>
@@ -52,9 +98,7 @@ export default function Financial() {
             <BarChart3 className="h-4 w-4 text-blue-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {stats?.averageROI.toFixed(2)}%
-            </div>
+            <div className="text-2xl font-bold">{formatNumber(stats?.averageROI, 2)}%</div>
             <p className="text-xs text-muted-foreground">Retorno sobre investimento</p>
           </CardContent>
         </Card>
@@ -65,7 +109,7 @@ export default function Financial() {
             <ShieldCheck className="h-4 w-4 text-purple-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.topValueItems.length}</div>
+            <div className="text-2xl font-bold">{stats?.topValueItems.length ?? 0}</div>
             <p className="text-xs text-muted-foreground">Produtos com melhor margem</p>
           </CardContent>
         </Card>
@@ -77,24 +121,30 @@ export default function Financial() {
             <CardTitle>Top Itens por ROI</CardTitle>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Produto</TableHead>
-                  <TableHead className="text-right">ROI (%)</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {stats?.topValueItems.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>{item.name}</TableCell>
-                    <TableCell className="text-right font-medium text-green-600">
-                      {item.roi.toFixed(2)}%
-                    </TableCell>
+            {stats && stats.topValueItems.length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Produto</TableHead>
+                    <TableHead className="text-right">ROI (%)</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {stats.topValueItems.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell>{item.name}</TableCell>
+                      <TableCell className="text-right font-medium text-green-600">
+                        {formatNumber(item.roi, 2)}%
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <p className="text-center text-muted-foreground py-8">
+                Cadastre produtos com preço e custo para ver o ROI.
+              </p>
+            )}
           </CardContent>
         </Card>
 
@@ -103,28 +153,42 @@ export default function Financial() {
             <CardTitle>Análise de Probabilidade de Venda</CardTitle>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Produto</TableHead>
-                  <TableHead>Probabilidade</TableHead>
-                  <TableHead>Risco</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {probabilities?.slice(0, 5).map((p) => (
-                  <TableRow key={p.productId}>
-                    <TableCell>{p.productName}</TableCell>
-                    <TableCell>{(p.sellProbability * 100).toFixed(0)}%</TableCell>
-                    <TableCell>
-                      <Badge variant={p.riskLevel === 'LOW' ? 'default' : p.riskLevel === 'MEDIUM' ? 'secondary' : 'destructive'}>
-                        {p.riskLevel}
-                      </Badge>
-                    </TableCell>
+            {probabilities.length > 0 ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Produto</TableHead>
+                    <TableHead>Probabilidade</TableHead>
+                    <TableHead>Risco</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {probabilities.slice(0, 5).map((p) => (
+                    <TableRow key={p.productId}>
+                      <TableCell>{p.productName}</TableCell>
+                      <TableCell>{formatNumber(p.sellProbability * 100)}%</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            p.riskLevel === "LOW"
+                              ? "default"
+                              : p.riskLevel === "MEDIUM"
+                                ? "secondary"
+                                : "destructive"
+                          }
+                        >
+                          {RISK_LABELS[p.riskLevel] ?? p.riskLevel}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <p className="text-center text-muted-foreground py-8">
+                Sem histórico de movimentações suficiente para estimar.
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>

@@ -33,23 +33,10 @@ export const transactionsRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       requirePermission(ctx.user.role as any, "CREATE");
-      
-      const product = await db.getProductById(input.productId);
-      if (!product) {
-        throw new Error("Produto não encontrado");
-      }
 
-      if (input.type === "SAIDA" && product.quantity < input.quantity) {
-        throw new Error(`Estoque insuficiente. Disponível: ${product.quantity}`);
-      }
-
-      const newQuantity = input.type === "ENTRADA" 
-        ? product.quantity + input.quantity 
-        : product.quantity - input.quantity;
-
-      await db.updateProductQuantity(input.productId, newQuantity);
-
-      const transactionId = await db.createTransaction({
+      // Saldo e movimentação são gravados na mesma transação de banco:
+      // ou os dois acontecem, ou nenhum deles.
+      const result = await db.registerStockMovement({
         productId: input.productId,
         userId: ctx.user.id,
         type: input.type,
@@ -57,9 +44,13 @@ export const transactionsRouter = router({
         notes: input.notes,
       });
 
-      const updatedProduct = { ...product, quantity: newQuantity };
-      await checkLowStock(updatedProduct);
+      // Notificação é best-effort: uma falha aqui não desfaz a movimentação.
+      try {
+        await checkLowStock(result.product);
+      } catch (error) {
+        console.warn("[Alertas] Não foi possível notificar estoque baixo:", error);
+      }
 
-      return { id: transactionId, success: true, newQuantity };
+      return { id: result.transactionId, success: true, newQuantity: result.newQuantity };
     }),
 });

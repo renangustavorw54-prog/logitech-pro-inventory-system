@@ -1,33 +1,33 @@
 services:
   - type: web
-    name: logitech-pro-inventory
+    name: kevoxx
     runtime: node
     plan: free
-    buildCommand: pnpm install && pnpm build
-    startCommand: pnpm start
+    buildCommand: pnpm install --frozen-lockfile && pnpm build
+    startCommand: node dist/migrate.js && node dist/index.js
+    healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        description: URL de conexão do banco de dados MySQL
+        description: URL de conexão do banco MySQL/MariaDB
         required: true
       - key: JWT_SECRET
-        description: Chave secreta para JWT
-        required: true
+        description: Chave secreta das sessões (openssl rand -base64 48)
+        generateValue: true
+      - key: ADMIN_EMAIL
+        description: E-mail do administrador criado no primeiro boot
+        value: admin@kevoxx.local
+      - key: ADMIN_PASSWORD
+        description: Senha do administrador inicial
+        sync: false
       - key: NODE_ENV
         value: production
-      - key: OWNER_OPEN_ID
-        description: ID do proprietário/administrador
-        required: true
-      - key: VITE_APP_ID
-        description: ID da aplicação
-        required: true
-      - key: OAUTH_SERVER_URL
-        description: URL do servidor OAuth
-        required: false
-      - key: VITE_OAUTH_PORTAL_URL
-        description: URL do portal OAuth
-        required: false
-
-  - type: mysql
-    name: logitech-pro-db
+  - type: pserv
+    name: kevoxx-db
+    runtime: docker
     plan: free
-    ipAllowList: []
+    dockerCommand: ""
+    envVars:
+      - key: MYSQL_ROOT_PASSWORD
+        generateValue: true
+      - key: MYSQL_DATABASE
+        value: kevoxx

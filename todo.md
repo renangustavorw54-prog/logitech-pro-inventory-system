@@ -1,44 +1,29 @@
-# LogiTech Pro - Lista de Funcionalidades
+# Kevoxx — Estado do projeto
 
-## Banco de Dados e Backend
-- [x] Criar tabela de produtos com campos completos
-- [x] Criar tabela de categorias
-- [x] Criar tabela de movimentações de estoque
-- [x] Implementar procedures tRPC para produtos (CRUD)
-- [x] Implementar procedures tRPC para categorias (CRUD)
-- [x] Implementar procedures tRPC para movimentações
-- [x] Implementar procedure para dashboard com estatísticas
-- [x] Implementar procedure para alertas de estoque baixo
-- [x] Implementar procedure para histórico de transações
-- [x] Implementar procedure para relatórios e análises
+## Concluído
 
-## Interface e Design
-- [x] Configurar tema azul corporativo no index.css
-- [x] Implementar DashboardLayout com navegação lateral
-- [x] Criar página de Dashboard com visão geral
-- [x] Criar página de Produtos (listagem e gerenciamento)
-- [x] Criar página de Categorias
-- [x] Criar página de Movimentações
-- [x] Criar página de Alertas
-- [x] Criar página de Histórico
-- [x] Criar página de Relatórios
+- [x] Autenticação própria (e-mail + senha, scrypt, sessão JWT de 7 dias)
+- [x] Seed automático do administrador no primeiro boot
+- [x] Gestão de usuários (criar, papel, redefinir senha, ativar/desativar)
+- [x] Permissões por papel aplicadas no servidor (ADMIN, ESTOQUE, VISUALIZACAO)
+- [x] Migração única e coerente com o schema (`drizzle/0000_*.sql`)
+- [x] Migração automática no deploy (`node dist/migrate.js`)
+- [x] Dockerfile multi-stage corrigido; compose com MySQL + healthcheck
+- [x] Financeiro usando `financial.*`; Relatórios com exportação PDF/Excel funcionando
+- [x] Gráficos com as cores do tema (não mais pretos)
+- [x] Datas no fuso local e filtro incluindo o dia final
+- [x] Movimentações atômicas com bloqueio de linha
+- [x] ROI calculado ao criar/editar produto
+- [x] Exclusão de produto remove o histórico; categoria em uso é bloqueada com mensagem clara
+- [x] Interface em português (rótulos, mensagens, datas, moeda)
+- [x] Typecheck, testes e build passando
 
-## Funcionalidades Principais
-- [x] Dashboard com total de produtos, estoque baixo, valor total
-- [x] Gráficos de movimentações recentes no dashboard
-- [x] Sistema CRUD completo de produtos
-- [x] Sistema CRUD completo de categorias
-- [x] Registro de entradas de estoque
-- [x] Registro de saídas de estoque com validação
-- [x] Histórico detalhado de transações com filtros
-- [x] Sistema de alertas visuais para estoque crítico
-- [x] Notificações automáticas ao proprietário
-- [x] Relatórios com gráficos de consumo
-- [ ] Exportação de relatórios em PDF
-- [x] Filtros por categoria no inventário
-- [x] Interface responsiva e moderna
+## Próximos passos
 
-## Testes
-- [x] Testes unitários para procedures de produtos
-- [x] Testes unitários para procedures de movimentações
-- [x] Testes de integração do sistema completo
+- [ ] Tela para gerar/baixar QR Code e código de barras (o backend já existe em `products.generateQRCode`, `generateBarcode` e `generateLabel`)
+- [ ] Exportação em PDF da lista de produtos direto na tela de Produtos
+- [ ] Backup/restauração do banco pela interface
+- [ ] Notificações de estoque baixo por e-mail/WhatsApp (hoje só na tela de Alertas)
+- [ ] Log de auditoria (quem alterou o quê)
+- [ ] Renomear o pacote de `logitech-pro-web` para `kevoxx` e unificar a marca nos repositórios
+- [ ] Revogar a chave Stripe `sk_live_` que estava exposta em `MASTER_KEY.md` do repositório privado `logitech-dashboard-clean`

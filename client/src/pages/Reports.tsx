@@ -1,63 +1,134 @@
-import { trpc } from "@/lib/trpc";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Pie, PieChart, Cell, Legend } from "recharts";
-import { FileText, Download } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
+import { AlertTriangle, Download, FileSpreadsheet, FileText } from "lucide-react";
 import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
+import { usePermissions } from "@/hooks/usePermissions";
+import { formatNumber, parseLocalDate, toDateInputValue } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
-const COLORS = ['hsl(var(--chart-1))', 'hsl(var(--chart-2))', 'hsl(var(--chart-3))', 'hsl(var(--chart-4))', 'hsl(var(--chart-5))'];
+const CHART_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
+
+/** Baixa um arquivo base64 vindo do backend. */
+function downloadBase64(base64: string, filename: string, mime: string) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  const blob = new Blob([bytes], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
 
 export default function Reports() {
+  const { canExport } = usePermissions();
   const [startDate, setStartDate] = useState(() => {
     const date = new Date();
     date.setDate(date.getDate() - 30);
-    return date.toISOString().split('T')[0];
+    return toDateInputValue(date);
   });
-  const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [endDate, setEndDate] = useState(() => toDateInputValue(new Date()));
 
-  const { data: movementsData, isLoading: isLoadingMovements } = trpc.reports.movementsByPeriod.useQuery({
-    startDate: new Date(startDate),
-    endDate: new Date(endDate),
+  const utils = trpc.useUtils();
+
+  const movementsQuery = trpc.reports.movementsByPeriod.useQuery({
+    startDate: parseLocalDate(startDate),
+    endDate: parseLocalDate(endDate),
   });
+  const topProductsQuery = trpc.reports.topProducts.useQuery({ limit: 10 });
 
-  const { data: topProductsData, isLoading: isLoadingTop } = trpc.reports.topProducts.useQuery({
-    limit: 10,
-  });
+  const exportReport = async (format: "pdf" | "excel") => {
+    try {
+      toast.info(format === "pdf" ? "Gerando PDF..." : "Gerando planilha...");
+      const result =
+        format === "pdf"
+          ? await utils.client.exports.completeReport.query()
+          : await utils.client.exports.turnoverExcel.query();
 
-  const handleExportPDF = () => {
-    toast.info("Funcionalidade de exportação PDF será implementada em breve");
+      if (format === "pdf") {
+        downloadBase64(result.data, "relatorio-kevoxx.pdf", "application/pdf");
+      } else {
+        downloadBase64(
+          result.data,
+          "relatorio-kevoxx.xlsx",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        );
+      }
+      toast.success("Relatório gerado!");
+    } catch (error: any) {
+      toast.error(error?.message || "Não foi possível gerar o relatório");
+    }
   };
+
+  const movementsData = movementsQuery.data;
+  const topProductsData = topProductsQuery.data;
+  const isLoading = movementsQuery.isLoading || topProductsQuery.isLoading;
+  const error = movementsQuery.error ?? topProductsQuery.error;
 
   const movementsChartData = useMemo(() => {
     if (!movementsData) return [];
     return [
-      { name: 'Entradas', value: movementsData.totalEntradas, fill: 'hsl(var(--chart-1))' },
-      { name: 'Saídas', value: movementsData.totalSaidas, fill: 'hsl(var(--chart-2))' },
+      { name: "Entradas", value: movementsData.totalEntradas, fill: CHART_COLORS[0] },
+      { name: "Saídas", value: movementsData.totalSaidas, fill: CHART_COLORS[1] },
     ];
   }, [movementsData]);
 
   const productChartData = useMemo(() => {
     if (!movementsData?.byProduct) return [];
-    return Object.values(movementsData.byProduct)
-      .sort((a: any, b: any) => (b.entradas + b.saidas) - (a.entradas + a.saidas))
+    return [...movementsData.byProduct]
+      .sort((a, b) => b.entradas + b.saidas - (a.entradas + a.saidas))
       .slice(0, 10)
-      .map((p: any) => ({
-        name: p.productName,
-        entradas: p.entradas,
-        saidas: p.saidas,
+      .map((product) => ({
+        name: product.productName,
+        entradas: product.entradas,
+        saidas: product.saidas,
       }));
   }, [movementsData]);
 
-  if (isLoadingMovements || isLoadingTop) {
+  if (isLoading) {
     return (
       <div className="space-y-6">
         <h1 className="text-3xl font-bold">Relatórios</h1>
         <Card>
           <CardContent className="pt-6">
-            <div className="h-96 bg-muted animate-pulse rounded"></div>
+            <div className="h-96 bg-muted animate-pulse rounded" />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-3xl font-bold">Relatórios</h1>
+        <Card>
+          <CardContent className="py-12 text-center space-y-4">
+            <AlertTriangle className="mx-auto h-10 w-10 text-destructive" />
+            <p className="text-muted-foreground">Erro ao carregar relatórios: {error.message}</p>
+            <Button variant="outline" onClick={() => movementsQuery.refetch()}>
+              Tentar novamente
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -66,15 +137,23 @@ export default function Reports() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold">Relatórios e Análises</h1>
           <p className="text-muted-foreground">Visualize dados e tendências do seu estoque</p>
         </div>
-        <Button onClick={handleExportPDF} variant="outline">
-          <Download className="mr-2 h-4 w-4" />
-          Exportar PDF
-        </Button>
+        {canExport && (
+          <div className="flex gap-2">
+            <Button onClick={() => exportReport("pdf")} variant="outline">
+              <FileText className="mr-2 h-4 w-4" />
+              Exportar PDF
+            </Button>
+            <Button onClick={() => exportReport("excel")} variant="outline">
+              <FileSpreadsheet className="mr-2 h-4 w-4" />
+              Exportar Excel
+            </Button>
+          </div>
+        )}
       </div>
 
       <Card>
@@ -89,7 +168,7 @@ export default function Reports() {
                 id="startDate"
                 type="date"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={(event) => setStartDate(event.target.value)}
               />
             </div>
             <div>
@@ -98,7 +177,7 @@ export default function Reports() {
                 id="endDate"
                 type="date"
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                onChange={(event) => setEndDate(event.target.value)}
               />
             </div>
           </div>
@@ -112,7 +191,7 @@ export default function Reports() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-green-600">
-              {movementsData?.totalEntradas || 0}
+              {formatNumber(movementsData?.totalEntradas)}
             </div>
             <p className="text-sm text-muted-foreground">Unidades adicionadas ao estoque</p>
           </CardContent>
@@ -124,7 +203,7 @@ export default function Reports() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-red-600">
-              {movementsData?.totalSaidas || 0}
+              {formatNumber(movementsData?.totalSaidas)}
             </div>
             <p className="text-sm text-muted-foreground">Unidades retiradas do estoque</p>
           </CardContent>
@@ -136,7 +215,7 @@ export default function Reports() {
           <CardTitle>Distribuição de Movimentações</CardTitle>
         </CardHeader>
         <CardContent>
-          {movementsChartData.length > 0 ? (
+          {movementsChartData.some((entry) => entry.value > 0) ? (
             <ResponsiveContainer width="100%" height={300}>
               <PieChart>
                 <Pie
@@ -144,16 +223,15 @@ export default function Reports() {
                   cx="50%"
                   cy="50%"
                   labelLine={false}
-                  label={({ name, value }) => `${name}: ${value}`}
+                  label={({ name, value }) => `${name}: ${formatNumber(value as number)}`}
                   outerRadius={100}
-                  fill="#8884d8"
                   dataKey="value"
                 >
                   {movementsChartData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                    <Cell key={`cell-${index}`} fill={entry.fill} />
                   ))}
                 </Pie>
-                <Tooltip />
+                <Tooltip formatter={(value: number) => formatNumber(value)} />
                 <Legend />
               </PieChart>
             </ResponsiveContainer>
@@ -176,8 +254,8 @@ export default function Reports() {
                 <YAxis />
                 <Tooltip />
                 <Legend />
-                <Bar dataKey="entradas" fill="hsl(var(--chart-1))" name="Entradas" />
-                <Bar dataKey="saidas" fill="hsl(var(--chart-2))" name="Saídas" />
+                <Bar dataKey="entradas" fill={CHART_COLORS[0]} name="Entradas" />
+                <Bar dataKey="saidas" fill={CHART_COLORS[1]} name="Saídas" />
               </BarChart>
             </ResponsiveContainer>
           ) : (
@@ -193,8 +271,11 @@ export default function Reports() {
         <CardContent>
           {topProductsData && topProductsData.length > 0 ? (
             <div className="space-y-4">
-              {topProductsData.map((product: any, index: number) => (
-                <div key={index} className="flex items-center justify-between border-b pb-3 last:border-0">
+              {topProductsData.map((product, index) => (
+                <div
+                  key={product.productId}
+                  className="flex items-center justify-between border-b pb-3 last:border-0"
+                >
                   <div className="flex items-center gap-3">
                     <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary text-primary-foreground font-bold text-sm">
                       {index + 1}
@@ -202,12 +283,12 @@ export default function Reports() {
                     <div>
                       <p className="font-medium">{product.productName}</p>
                       <p className="text-sm text-muted-foreground">
-                        {product.totalMovements} movimentações
+                        {formatNumber(product.totalMovements)} movimentações
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-lg font-bold">{product.totalQuantity}</p>
+                    <p className="text-lg font-bold">{formatNumber(product.totalQuantity)}</p>
                     <p className="text-xs text-muted-foreground">unidades</p>
                   </div>
                 </div>
@@ -215,7 +296,7 @@ export default function Reports() {
             </div>
           ) : (
             <div className="text-center py-12">
-              <FileText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+              <Download className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
               <p className="text-muted-foreground">Nenhum dado disponível</p>
             </div>
           )}

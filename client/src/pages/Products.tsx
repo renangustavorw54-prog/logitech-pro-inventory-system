@@ -1,86 +1,142 @@
+import { useState } from "react";
+import { FileSpreadsheet, Package, Pencil, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { usePermissions } from "@/hooks/usePermissions";
+import { formatBRL } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Pencil, Trash2, Package } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
+
+/** O Select devolve "none" quando nenhuma categoria é escolhida. */
+function parseCategoryId(value: FormDataEntryValue | null): number | undefined {
+  if (!value || value === "none") return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function downloadBase64(base64: string, filename: string, mime: string) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  const blob = new Blob([bytes], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 export default function Products() {
+  const { canCreate, canUpdate, canDelete, canExport } = usePermissions();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [filterCategory, setFilterCategory] = useState<string>("all");
 
-  const { data: products, isLoading, refetch } = trpc.products.list.useQuery();
+  const utils = trpc.useUtils();
+  const { data: products, isLoading } = trpc.products.list.useQuery();
   const { data: categories } = trpc.categories.list.useQuery();
   const createMutation = trpc.products.create.useMutation();
   const updateMutation = trpc.products.update.useMutation();
   const deleteMutation = trpc.products.delete.useMutation();
 
-  const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    
+  const refresh = async () => {
+    await Promise.all([
+      utils.products.list.invalidate(),
+      utils.dashboard.stats.invalidate(),
+    ]);
+  };
+
+  const handleExportExcel = async () => {
+    try {
+      toast.info("Gerando planilha...");
+      const result = await utils.client.exports.productsExcel.query();
+      downloadBase64(
+        result.data,
+        "produtos-kevoxx.xlsx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      );
+      toast.success("Planilha gerada!");
+    } catch (error: any) {
+      toast.error(error?.message || "Não foi possível exportar");
+    }
+  };
+
+  const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
     try {
       await createMutation.mutateAsync({
-        name: formData.get("name") as string,
-        categoryId: formData.get("categoryId") ? Number(formData.get("categoryId")) : undefined,
-        quantity: Number(formData.get("quantity")),
-        minStock: Number(formData.get("minStock")),
-        price: formData.get("price") as string,
+        name: String(form.get("name")),
+        categoryId: parseCategoryId(form.get("categoryId")),
+        quantity: Number(form.get("quantity")),
+        minStock: Number(form.get("minStock")),
+        price: String(form.get("price")),
+        cost: String(form.get("cost") || "0"),
       });
-      
       toast.success("Produto criado com sucesso!");
       setIsCreateOpen(false);
-      refetch();
+      refresh();
     } catch (error: any) {
       toast.error(error.message || "Erro ao criar produto");
     }
   };
 
-  const handleEdit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    
+  const handleEdit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
     try {
       await updateMutation.mutateAsync({
         id: editingProduct.id,
-        name: formData.get("name") as string,
-        categoryId: formData.get("categoryId") ? Number(formData.get("categoryId")) : null,
-        quantity: Number(formData.get("quantity")),
-        minStock: Number(formData.get("minStock")),
-        price: formData.get("price") as string,
+        name: String(form.get("name")),
+        categoryId: parseCategoryId(form.get("categoryId")) ?? null,
+        quantity: Number(form.get("quantity")),
+        minStock: Number(form.get("minStock")),
+        price: String(form.get("price")),
+        cost: String(form.get("cost") || "0"),
       });
-      
       toast.success("Produto atualizado com sucesso!");
       setIsEditOpen(false);
       setEditingProduct(null);
-      refetch();
+      refresh();
     } catch (error: any) {
       toast.error(error.message || "Erro ao atualizar produto");
     }
   };
 
   const handleDelete = async (id: number, name: string) => {
-    if (!confirm(`Tem certeza que deseja excluir o produto "${name}"?`)) return;
-    
+    if (
+      !confirm(
+        `Tem certeza que deseja excluir o produto "${name}"?\n\nO histórico de movimentações deste produto também será apagado.`
+      )
+    )
+      return;
     try {
       await deleteMutation.mutateAsync({ id });
       toast.success("Produto excluído com sucesso!");
-      refetch();
+      refresh();
     } catch (error: any) {
       toast.error(error.message || "Erro ao excluir produto");
     }
   };
 
-  const filteredProducts = products?.filter(p => 
-    filterCategory === "all" || p.categoryId?.toString() === filterCategory
-  ) || [];
+  const filteredProducts =
+    products?.filter(
+      (product) => filterCategory === "all" || product.categoryId?.toString() === filterCategory
+    ) ?? [];
 
   if (isLoading) {
     return (
@@ -88,7 +144,7 @@ export default function Products() {
         <h1 className="text-3xl font-bold">Produtos</h1>
         <Card>
           <CardContent className="pt-6">
-            <div className="h-64 bg-muted animate-pulse rounded"></div>
+            <div className="h-64 bg-muted animate-pulse rounded" />
           </CardContent>
         </Card>
       </div>
@@ -97,71 +153,91 @@ export default function Products() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold">Produtos</h1>
           <p className="text-muted-foreground">Gerencie seu inventário de produtos</p>
         </div>
-        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Novo Produto
+
+        <div className="flex gap-2">
+          {canExport && (
+            <Button variant="outline" onClick={handleExportExcel}>
+              <FileSpreadsheet className="mr-2 h-4 w-4" />
+              Exportar Excel
             </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Criar Novo Produto</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleCreate} className="space-y-4">
-              <div>
-                <Label htmlFor="name">Nome do Produto *</Label>
-                <Input id="name" name="name" required />
-              </div>
-              <div>
-                <Label htmlFor="categoryId">Categoria</Label>
-                <Select name="categoryId">
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione uma categoria" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Sem categoria</SelectItem>
-                    {categories?.map(cat => (
-                      <SelectItem key={cat.id} value={cat.id.toString()}>{cat.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label htmlFor="quantity">Quantidade *</Label>
-                  <Input id="quantity" name="quantity" type="number" min="0" defaultValue="0" required />
-                </div>
-                <div>
-                  <Label htmlFor="minStock">Estoque Mínimo *</Label>
-                  <Input id="minStock" name="minStock" type="number" min="0" defaultValue="5" required />
-                </div>
-              </div>
-              <div>
-                <Label htmlFor="price">Preço Unitário (R$) *</Label>
-                <Input id="price" name="price" type="text" placeholder="0.00" defaultValue="0.00" required />
-              </div>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>
-                  Cancelar
+          )}
+
+          {canCreate && (
+            <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Novo Produto
                 </Button>
-                <Button type="submit" disabled={createMutation.isPending}>
-                  {createMutation.isPending ? "Criando..." : "Criar"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Criar Novo Produto</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleCreate} className="space-y-4">
+                  <div>
+                    <Label htmlFor="name">Nome do Produto *</Label>
+                    <Input id="name" name="name" required />
+                  </div>
+                  <div>
+                    <Label htmlFor="categoryId">Categoria</Label>
+                    <Select name="categoryId" defaultValue="none">
+                      <SelectTrigger>
+                        <SelectValue placeholder="Selecione uma categoria" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Sem categoria</SelectItem>
+                        {categories?.map((category) => (
+                          <SelectItem key={category.id} value={category.id.toString()}>
+                            {category.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="quantity">Quantidade *</Label>
+                      <Input id="quantity" name="quantity" type="number" min="0" defaultValue="0" required />
+                    </div>
+                    <div>
+                      <Label htmlFor="minStock">Estoque Mínimo *</Label>
+                      <Input id="minStock" name="minStock" type="number" min="0" defaultValue="5" required />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="price">Preço de venda (R$) *</Label>
+                      <Input id="price" name="price" type="text" placeholder="0.00" defaultValue="0.00" required />
+                    </div>
+                    <div>
+                      <Label htmlFor="cost">Custo (R$)</Label>
+                      <Input id="cost" name="cost" type="text" placeholder="0.00" defaultValue="0.00" />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button type="button" variant="outline" onClick={() => setIsCreateOpen(false)}>
+                      Cancelar
+                    </Button>
+                    <Button type="submit" disabled={createMutation.isPending}>
+                      {createMutation.isPending ? "Criando..." : "Criar"}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
       </div>
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>Lista de Produtos</CardTitle>
             <Select value={filterCategory} onValueChange={setFilterCategory}>
               <SelectTrigger className="w-[200px]">
@@ -169,8 +245,10 @@ export default function Products() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todas as categorias</SelectItem>
-                {categories?.map(cat => (
-                  <SelectItem key={cat.id} value={cat.id.toString()}>{cat.name}</SelectItem>
+                {categories?.map((category) => (
+                  <SelectItem key={category.id} value={category.id.toString()}>
+                    {category.name}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -186,6 +264,7 @@ export default function Products() {
                   <TableHead className="text-right">Quantidade</TableHead>
                   <TableHead className="text-right">Mínimo</TableHead>
                   <TableHead className="text-right">Preço</TableHead>
+                  <TableHead className="text-right">Custo</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
@@ -194,15 +273,16 @@ export default function Products() {
                 {filteredProducts.map((product) => {
                   const isLowStock = product.quantity <= product.minStock;
                   const isOutOfStock = product.quantity === 0;
-                  
+
                   return (
                     <TableRow key={product.id}>
                       <TableCell className="font-medium">{product.name}</TableCell>
                       <TableCell>{product.categoryName || "Sem categoria"}</TableCell>
                       <TableCell className="text-right">{product.quantity}</TableCell>
                       <TableCell className="text-right">{product.minStock}</TableCell>
-                      <TableCell className="text-right">
-                        R$ {typeof product.price === 'string' ? parseFloat(product.price).toFixed(2) : Number(product.price).toFixed(2)}
+                      <TableCell className="text-right">{formatBRL(product.price)}</TableCell>
+                      <TableCell className="text-right text-muted-foreground">
+                        {formatBRL(product.cost)}
                       </TableCell>
                       <TableCell>
                         {isOutOfStock ? (
@@ -215,23 +295,27 @@ export default function Products() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              setEditingProduct(product);
-                              setIsEditOpen(true);
-                            }}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="destructive"
-                            onClick={() => handleDelete(product.id, product.name)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                          {canUpdate && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setEditingProduct(product);
+                                setIsEditOpen(true);
+                              }}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                          )}
+                          {canDelete && (
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => handleDelete(product.id, product.name)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -248,7 +332,6 @@ export default function Products() {
         </CardContent>
       </Card>
 
-      {/* Edit Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
         <DialogContent>
           <DialogHeader>
@@ -268,8 +351,10 @@ export default function Products() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="none">Sem categoria</SelectItem>
-                    {categories?.map(cat => (
-                      <SelectItem key={cat.id} value={cat.id.toString()}>{cat.name}</SelectItem>
+                    {categories?.map((category) => (
+                      <SelectItem key={category.id} value={category.id.toString()}>
+                        {category.name}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -277,28 +362,65 @@ export default function Products() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="edit-quantity">Quantidade *</Label>
-                  <Input id="edit-quantity" name="quantity" type="number" min="0" defaultValue={editingProduct.quantity} required />
+                  <Input
+                    id="edit-quantity"
+                    name="quantity"
+                    type="number"
+                    min="0"
+                    defaultValue={editingProduct.quantity}
+                    required
+                  />
                 </div>
                 <div>
                   <Label htmlFor="edit-minStock">Estoque Mínimo *</Label>
-                  <Input id="edit-minStock" name="minStock" type="number" min="0" defaultValue={editingProduct.minStock} required />
+                  <Input
+                    id="edit-minStock"
+                    name="minStock"
+                    type="number"
+                    min="0"
+                    defaultValue={editingProduct.minStock}
+                    required
+                  />
                 </div>
               </div>
-              <div>
-                <Label htmlFor="edit-price">Preço Unitário (R$) *</Label>
-                <Input 
-                  id="edit-price" 
-                  name="price" 
-                  type="text" 
-                  defaultValue={typeof editingProduct.price === 'string' ? editingProduct.price : editingProduct.price.toFixed(2)} 
-                  required 
-                />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="edit-price">Preço de venda (R$) *</Label>
+                  <Input
+                    id="edit-price"
+                    name="price"
+                    type="text"
+                    defaultValue={
+                      typeof editingProduct.price === "string"
+                        ? editingProduct.price
+                        : Number(editingProduct.price).toFixed(2)
+                    }
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="edit-cost">Custo (R$)</Label>
+                  <Input
+                    id="edit-cost"
+                    name="cost"
+                    type="text"
+                    defaultValue={
+                      typeof editingProduct.cost === "string"
+                        ? editingProduct.cost
+                        : Number(editingProduct.cost ?? 0).toFixed(2)
+                    }
+                  />
+                </div>
               </div>
               <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => {
-                  setIsEditOpen(false);
-                  setEditingProduct(null);
-                }}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setIsEditOpen(false);
+                    setEditingProduct(null);
+                  }}
+                >
                   Cancelar
                 </Button>
                 <Button type="submit" disabled={updateMutation.isPending}>
