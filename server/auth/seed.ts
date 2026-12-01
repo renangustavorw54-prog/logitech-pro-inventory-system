@@ -12,7 +12,13 @@ import { hashPassword } from "./password";
  *   no log (apenas na primeira execução) para que o dono possa entrar.
  */
 export async function ensureAdminSeed(): Promise<void> {
-  const admins = await db.countAdmins();
+  const legacyTenantId = 1;
+  const tenant = await db.getTenantById(legacyTenantId);
+  if (!tenant)
+    throw new Error(
+      "Tenant inicial não encontrado. Aplique a migração SaaS antes do seed."
+    );
+  const admins = await db.countAdmins(legacyTenantId);
   if (admins > 0) return;
 
   const email = (ENV.adminEmail || "admin@kevoxx.local").trim().toLowerCase();
@@ -21,7 +27,12 @@ export async function ensureAdminSeed(): Promise<void> {
 
   const existing = await db.getUserByEmail(email);
   if (existing) {
-    await db.updateUser(existing.id, {
+    if (existing.tenantId !== legacyTenantId) {
+      throw new Error(
+        `ADMIN_EMAIL (${email}) já pertence a outro tenant; defina outro e-mail para o administrador legado.`
+      );
+    }
+    await db.updateUser(existing.id, legacyTenantId, {
       role: "ADMIN",
       isActive: true,
       ...(generated ? { passwordHash: await hashPassword(password) } : {}),
@@ -29,6 +40,7 @@ export async function ensureAdminSeed(): Promise<void> {
     console.log(`✅ Usuário existente promovido a administrador: ${email}`);
   } else {
     await db.createUser({
+      tenantId: legacyTenantId,
       openId: `local-${randomBytes(12).toString("hex")}`,
       name: ENV.adminName,
       email,

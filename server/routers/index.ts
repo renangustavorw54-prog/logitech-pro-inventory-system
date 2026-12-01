@@ -10,11 +10,13 @@ import { financialRouter } from "./financial.router";
 import { exportsRouter } from "./exports.router";
 import { barcodesRouter } from "./barcodes.router";
 import { usersRouter } from "./users.router";
+import { subscriptionRouter } from "./subscription.router";
 
 export const appRouter = router({
   system: systemRouter,
   auth: authRouter,
   users: usersRouter,
+  subscription: subscriptionRouter,
   dashboard: dashboardRouter,
   categories: categoriesRouter,
   products: productsRouter,

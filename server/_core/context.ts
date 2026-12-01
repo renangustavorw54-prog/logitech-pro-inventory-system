@@ -1,11 +1,14 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
 import type { User } from "../../drizzle/schema";
+import type { Subscription } from "../../drizzle/schema";
 import { authenticateRequest } from "../auth/session";
+import * as db from "../db";
 
 export type TrpcContext = {
   req: CreateExpressContextOptions["req"];
   res: CreateExpressContextOptions["res"];
   user: User | null;
+  subscription: Subscription | null;
 };
 
 export async function createContext(
@@ -20,9 +23,14 @@ export async function createContext(
     user = null;
   }
 
+  const subscription = user?.tenantId
+    ? ((await db.getSubscriptionByTenant(user.tenantId)) ?? null)
+    : null;
+
   return {
     req: opts.req,
     res: opts.res,
     user,
+    subscription,
   };
 }

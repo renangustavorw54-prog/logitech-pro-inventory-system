@@ -18,6 +18,27 @@ export const mockDb = {
 // Mocking the getDb function
 export const getDb = vi.fn().mockResolvedValue(mockDb);
 
+export const getTenantById = vi
+  .fn()
+  .mockResolvedValue({ id: 1, name: "Empresa teste" });
+export const getSubscriptionByTenant = vi.fn().mockResolvedValue(undefined);
+export const countTenantProducts = vi.fn().mockResolvedValue(0);
+export const countTenantUsers = vi.fn().mockResolvedValue(0);
+export const listTenantsWithSubscriptions = vi.fn().mockResolvedValue([]);
+export const updateTenantSubscription = vi.fn().mockResolvedValue(undefined);
+export const createTenantAccount = vi
+  .fn()
+  .mockResolvedValue({ tenantId: 2, userId: 3, trialEndsAt: new Date() });
+export const getUserById = vi.fn().mockResolvedValue(undefined);
+export const getUserByTenantId = vi.fn().mockResolvedValue(undefined);
+export const getUserByEmail = vi.fn().mockResolvedValue(undefined);
+export const getUserByOpenId = vi.fn().mockResolvedValue(undefined);
+export const getAllUsers = vi.fn().mockResolvedValue([]);
+export const createUser = vi.fn().mockResolvedValue(1);
+export const updateUser = vi.fn().mockResolvedValue(undefined);
+export const touchLastSignedIn = vi.fn().mockResolvedValue(undefined);
+export const countAdmins = vi.fn().mockResolvedValue(1);
+
 // Mocking specific database functions
 export const getAllCategories = vi.fn().mockResolvedValue([]);
 export const getCategoryById = vi.fn().mockResolvedValue(undefined);
@@ -38,6 +59,12 @@ export const getAllTransactions = vi.fn().mockResolvedValue([]);
 export const getTransactionsByProduct = vi.fn().mockResolvedValue([]);
 export const getTransactionsByDateRange = vi.fn().mockResolvedValue([]);
 export const createTransaction = vi.fn().mockResolvedValue(1);
+
+export const registerStockMovement = vi.fn().mockResolvedValue({
+  transactionId: 1,
+  newQuantity: 1,
+  product: { id: 1, quantity: 1 },
+});
 
 export const getDashboardStats = vi.fn().mockResolvedValue({
   totalProducts: 0,

@@ -12,7 +12,15 @@ services:
     volumes:
       - db_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-rootpass}"]
+      test:
+        [
+          "CMD",
+          "mysqladmin",
+          "ping",
+          "-h",
+          "localhost",
+          "-p${MYSQL_ROOT_PASSWORD:-rootpass}",
+        ]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -25,8 +33,11 @@ services:
     environment:
       DATABASE_URL: mysql://${MYSQL_USER:-kevoxx}:${MYSQL_PASSWORD:-kevoxxpass}@db:3306/${MYSQL_DATABASE:-kevoxx}
       JWT_SECRET: ${JWT_SECRET:-troque-esta-chave-em-producao-com-no-minimo-32-caracteres}
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@kevoxx.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      PLATFORM_ADMIN_EMAILS: ${PLATFORM_ADMIN_EMAILS:-}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-}
       NODE_ENV: production
       PORT: 3000
     ports:

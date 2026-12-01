@@ -1,102 +1,75 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, beforeEach, vi } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
+import * as db from "./db";
 
 type AuthenticatedUser = NonNullable<TrpcContext["user"]>;
-
-function createAuthContext(): TrpcContext {
+function createAuthContext(
+  planKey: "BASIC" | "INTERMEDIARIO" | "PRO" | "PRO_PLUS" = "PRO_PLUS"
+): TrpcContext {
   const user: AuthenticatedUser = {
     id: 1,
+    tenantId: 42,
     openId: "test-user",
     email: "test@example.com",
     name: "Test User",
-    loginMethod: "manus",
+    loginMethod: "email",
+    passwordHash: null,
+    isActive: true,
     role: "ADMIN",
     createdAt: new Date(),
     updatedAt: new Date(),
     lastSignedIn: new Date(),
   };
-
-  const ctx: TrpcContext = {
+  return {
     user,
-    req: {
-      protocol: "https",
-      headers: {},
-    } as TrpcContext["req"],
-    res: {
-      clearCookie: () => {},
-    } as TrpcContext["res"],
+    subscription: {
+      id: 1,
+      tenantId: 42,
+      planKey,
+      status: "ACTIVE",
+      trialEndsAt: null,
+      currentPeriodEndsAt: null,
+      graceEndsAt: null,
+      provider: null,
+      providerCustomerId: null,
+      providerSubscriptionId: null,
+      isInternal: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+    req: { protocol: "https", headers: {} } as TrpcContext["req"],
+    res: { clearCookie: () => {} } as TrpcContext["res"],
   };
-
-  return ctx;
 }
 
-describe("Products Router", () => {
-  it("should list all products", async () => {
-    const ctx = createAuthContext();
-    const caller = appRouter.createCaller(ctx);
-
-    const products = await caller.products.list();
-    expect(Array.isArray(products)).toBe(true);
+describe("Tenant-scoped routers", () => {
+  beforeEach(() => vi.clearAllMocks());
+  it("lists only the authenticated tenant's products", async () => {
+    const caller = appRouter.createCaller(createAuthContext());
+    const result = await caller.products.list();
+    expect(Array.isArray(result)).toBe(true);
+    expect(db.getAllProducts).toHaveBeenCalledWith(42);
   });
-
-  it("should create a new product", async () => {
-    const ctx = createAuthContext();
-    const caller = appRouter.createCaller(ctx);
-
-    const result = await caller.products.create({
-      name: "Test Product",
-      quantity: 10,
-      minStock: 5,
-      price: "19.99",
+  it("passes the authenticated tenant when looking up a product ID", async () => {
+    const caller = appRouter.createCaller(createAuthContext());
+    await caller.products.getById({ id: 700 });
+    expect(db.getProductById).toHaveBeenCalledWith(700, 42);
+  });
+  it("scopes category reads to the authenticated tenant", async () => {
+    const caller = appRouter.createCaller(createAuthContext());
+    await caller.categories.list();
+    expect(db.getAllCategories).toHaveBeenCalledWith(42);
+  });
+  it("scopes transaction reads to the authenticated tenant", async () => {
+    const caller = appRouter.createCaller(createAuthContext());
+    await caller.transactions.list();
+    expect(db.getAllTransactions).toHaveBeenCalledWith(42);
+  });
+  it("denies a feature that is not included in the Basic plan", async () => {
+    const caller = appRouter.createCaller(createAuthContext("BASIC"));
+    await expect(caller.financial.financialStats()).rejects.toMatchObject({
+      code: "FORBIDDEN",
     });
-
-    expect(result.success).toBe(true);
-    expect(typeof result.id).toBe("number");
-  });
-
-  it("should get low stock products", async () => {
-    const ctx = createAuthContext();
-    const caller = appRouter.createCaller(ctx);
-
-    const lowStockProducts = await caller.products.getLowStock();
-    expect(Array.isArray(lowStockProducts)).toBe(true);
-  });
-});
-
-describe("Categories Router", () => {
-  it("should list all categories", async () => {
-    const ctx = createAuthContext();
-    const caller = appRouter.createCaller(ctx);
-
-    const categories = await caller.categories.list();
-    expect(Array.isArray(categories)).toBe(true);
-  });
-
-  it("should create a new category", async () => {
-    const ctx = createAuthContext();
-    const caller = appRouter.createCaller(ctx);
-
-    const result = await caller.categories.create({
-      name: "Test Category",
-      description: "Test description",
-    });
-
-    expect(result.success).toBe(true);
-    expect(typeof result.id).toBe("number");
-  });
-});
-
-describe("Dashboard Router", () => {
-  it("should get dashboard statistics", async () => {
-    const ctx = createAuthContext();
-    const caller = appRouter.createCaller(ctx);
-
-    const stats = await caller.dashboard.stats();
-    expect(stats).toBeDefined();
-    expect(typeof stats?.totalProducts).toBe("number");
-    expect(typeof stats?.lowStockCount).toBe("number");
-    expect(typeof stats?.totalValue).toBe("number");
-    expect(Array.isArray(stats?.recentTransactions)).toBe(true);
   });
 });

@@ -1,9 +1,16 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
+import { Link } from "wouter";
 import { Boxes, Loader2, Lock, Mail } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -22,7 +29,7 @@ export default function Login() {
       utils.auth.me.setData(undefined, me);
       setLocation("/");
     },
-    onError: (mutationError) => {
+    onError: mutationError => {
       setError(mutationError.message || "Não foi possível entrar.");
     },
   });
@@ -49,7 +56,9 @@ export default function Login() {
         <Card>
           <CardHeader>
             <CardTitle>Entrar</CardTitle>
-            <CardDescription>Use o e-mail e a senha cadastrados pelo administrador.</CardDescription>
+            <CardDescription>
+              Use o e-mail e a senha cadastrados pelo administrador.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -64,7 +73,7 @@ export default function Login() {
                     placeholder="voce@empresa.com"
                     className="pl-9"
                     value={email}
-                    onChange={(event) => setEmail(event.target.value)}
+                    onChange={event => setEmail(event.target.value)}
                     required
                   />
                 </div>
@@ -81,7 +90,7 @@ export default function Login() {
                     placeholder="••••••••"
                     className="pl-9"
                     value={password}
-                    onChange={(event) => setPassword(event.target.value)}
+                    onChange={event => setPassword(event.target.value)}
                     required
                   />
                 </div>
@@ -93,7 +102,11 @@ export default function Login() {
                 </p>
               )}
 
-              <Button type="submit" className="w-full" disabled={login.isPending}>
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={login.isPending}
+              >
                 {login.isPending ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -108,7 +121,15 @@ export default function Login() {
         </Card>
 
         <p className="text-xs text-center text-muted-foreground">
-          Esqueceu a senha? Peça a um administrador para redefini-la na tela de Usuários.
+          Esqueceu a senha? Peça a um administrador para redefini-la na tela de
+          Usuários.
+        </p>
+        <p className="text-sm text-center text-muted-foreground">
+          Ainda não tem conta?{" "}
+          <Link href="/register" className="text-primary underline">
+            Crie sua empresa e teste por 14 dias
+          </Link>
+          .
         </p>
       </div>
     </div>

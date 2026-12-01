@@ -1,80 +1,88 @@
-import { protectedProcedure, router } from "../_core/trpc";
+import { featureProcedure, router } from "../_core/trpc";
 import * as db from "../db";
 import { requirePermission } from "../auth/middleware";
 import { analyzeMultipleProducts } from "../services/productTurnover";
-import { 
-  exportProductsToExcel, 
-  exportTransactionsToExcel, 
+import {
+  exportProductsToExcel,
+  exportTransactionsToExcel,
   exportTurnoverReportToExcel,
-  exportCompleteReport
+  exportCompleteReport,
 } from "../services/excelExport";
-import { 
-  exportProductsToPDF, 
-  exportTransactionsToPDF, 
+import {
+  exportProductsToPDF,
+  exportTransactionsToPDF,
   exportTurnoverReportToPDF,
-  exportLowStockReportToPDF
+  exportLowStockReportToPDF,
 } from "../services/pdfExport";
 
 export const exportsRouter = router({
-  productsExcel: protectedProcedure.query(async ({ ctx }) => {
-    requirePermission(ctx.user.role as any, "EXPORT");
-    const products = await db.getAllProducts();
-    const buffer = exportProductsToExcel(products);
-    return { data: buffer.toString("base64") };
+  productsExcel: featureProcedure("exports").query(async ({ ctx }) => {
+    requirePermission(ctx.user!.role as any, "EXPORT");
+    const data = exportProductsToExcel(
+      await db.getAllProducts(ctx.user!.tenantId)
+    );
+    return { data: data.toString("base64") };
   }),
-  
-  productsPDF: protectedProcedure.query(async ({ ctx }) => {
-    requirePermission(ctx.user.role as any, "EXPORT");
-    const products = await db.getAllProducts();
-    const buffer = exportProductsToPDF(products);
-    return { data: buffer.toString("base64") };
+  productsPDF: featureProcedure("exports").query(async ({ ctx }) => {
+    requirePermission(ctx.user!.role as any, "EXPORT");
+    const data = exportProductsToPDF(
+      await db.getAllProducts(ctx.user!.tenantId)
+    );
+    return { data: data.toString("base64") };
   }),
-  
-  transactionsExcel: protectedProcedure.query(async ({ ctx }) => {
-    requirePermission(ctx.user.role as any, "EXPORT");
-    const transactions = await db.getAllTransactions();
-    const buffer = exportTransactionsToExcel(transactions);
-    return { data: buffer.toString("base64") };
+  transactionsExcel: featureProcedure("exports").query(async ({ ctx }) => {
+    requirePermission(ctx.user!.role as any, "EXPORT");
+    const data = exportTransactionsToExcel(
+      await db.getAllTransactions(ctx.user!.tenantId)
+    );
+    return { data: data.toString("base64") };
   }),
-  
-  transactionsPDF: protectedProcedure.query(async ({ ctx }) => {
-    requirePermission(ctx.user.role as any, "EXPORT");
-    const transactions = await db.getAllTransactions();
-    const buffer = exportTransactionsToPDF(transactions);
-    return { data: buffer.toString("base64") };
+  transactionsPDF: featureProcedure("exports").query(async ({ ctx }) => {
+    requirePermission(ctx.user!.role as any, "EXPORT");
+    const data = exportTransactionsToPDF(
+      await db.getAllTransactions(ctx.user!.tenantId)
+    );
+    return { data: data.toString("base64") };
   }),
-  
-  turnoverExcel: protectedProcedure.query(async ({ ctx }) => {
-    requirePermission(ctx.user.role as any, "EXPORT");
-    const products = await db.getAllProducts();
-    const transactions = await db.getAllTransactions();
-    const turnoverData = analyzeMultipleProducts(products, transactions);
-    const buffer = exportTurnoverReportToExcel(turnoverData);
-    return { data: buffer.toString("base64") };
+  turnoverExcel: featureProcedure("exports").query(async ({ ctx }) => {
+    requirePermission(ctx.user!.role as any, "EXPORT");
+    const tenantId = ctx.user!.tenantId;
+    const data = exportTurnoverReportToExcel(
+      analyzeMultipleProducts(
+        await db.getAllProducts(tenantId),
+        await db.getAllTransactions(tenantId)
+      )
+    );
+    return { data: data.toString("base64") };
   }),
-  
-  turnoverPDF: protectedProcedure.query(async ({ ctx }) => {
-    requirePermission(ctx.user.role as any, "EXPORT");
-    const products = await db.getAllProducts();
-    const transactions = await db.getAllTransactions();
-    const turnoverData = analyzeMultipleProducts(products, transactions);
-    const buffer = exportTurnoverReportToPDF(turnoverData);
-    return { data: buffer.toString("base64") };
+  turnoverPDF: featureProcedure("exports").query(async ({ ctx }) => {
+    requirePermission(ctx.user!.role as any, "EXPORT");
+    const tenantId = ctx.user!.tenantId;
+    const data = exportTurnoverReportToPDF(
+      analyzeMultipleProducts(
+        await db.getAllProducts(tenantId),
+        await db.getAllTransactions(tenantId)
+      )
+    );
+    return { data: data.toString("base64") };
   }),
-  
-  completeReport: protectedProcedure.query(async ({ ctx }) => {
-    requirePermission(ctx.user.role as any, "EXPORT");
-    const products = await db.getAllProducts();
-    const transactions = await db.getAllTransactions();
-    const turnoverData = analyzeMultipleProducts(products, transactions);
-    const buffer = exportCompleteReport(products, transactions, turnoverData);
-    return { data: buffer.toString("base64") };
+  completeReport: featureProcedure("exports").query(async ({ ctx }) => {
+    requirePermission(ctx.user!.role as any, "EXPORT");
+    const tenantId = ctx.user!.tenantId;
+    const products = await db.getAllProducts(tenantId);
+    const transactions = await db.getAllTransactions(tenantId);
+    const data = exportCompleteReport(
+      products,
+      transactions,
+      analyzeMultipleProducts(products, transactions)
+    );
+    return { data: data.toString("base64") };
   }),
-  
-  lowStockPDF: protectedProcedure.query(async ({ ctx }) => {
-    requirePermission(ctx.user.role as any, "EXPORT");
-    const products = await db.getLowStockProducts();
-    const buffer = exportLowStockReportToPDF(products);
-    return { data: buffer.toString("base64") };
+  lowStockPDF: featureProcedure("exports").query(async ({ ctx }) => {
+    requirePermission(ctx.user!.role as any, "EXPORT");
+    const data = exportLowStockReportToPDF(
+      await db.getLowStockProducts(ctx.user!.tenantId)
+    );
+    return { data: data.toString("base64") };
   }),
 });

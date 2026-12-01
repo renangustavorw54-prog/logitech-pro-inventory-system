@@ -1,0 +1,18 @@
+{
+  "routes": [
+    { "path": "/", "title": "Dashboard" },
+    { "path": "/products", "title": "Produtos" },
+    { "path": "/categories", "title": "Categorias" },
+    { "path": "/movements", "title": "Movimentações" },
+    { "path": "/alerts", "title": "Alertas" },
+    { "path": "/history", "title": "Histórico" },
+    { "path": "/reports", "title": "Relatórios" },
+    { "path": "/financial", "title": "Financeiro" },
+    { "path": "/users", "title": "Usuários" },
+    { "path": "/plan", "title": "Plano e assinatura" },
+    { "path": "/platform", "title": "Operação da plataforma" },
+    { "path": "/login", "title": "Entrar" },
+    { "path": "/register", "title": "Criar conta" },
+    { "path": "/404", "title": "Não encontrado" }
+  ]
+}

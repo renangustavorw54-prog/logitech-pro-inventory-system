@@ -27,7 +27,9 @@ export type SessionPayload = {
   name: string;
 };
 
-export async function createSessionToken(payload: SessionPayload): Promise<string> {
+export async function createSessionToken(
+  payload: SessionPayload
+): Promise<string> {
   const expiresIn = Math.floor(SESSION_DURATION_MS / 1000);
   return new SignJWT({ role: payload.role, name: payload.name })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
@@ -37,7 +39,9 @@ export async function createSessionToken(payload: SessionPayload): Promise<strin
     .sign(getSessionSecret());
 }
 
-export async function verifySessionToken(token: string | undefined | null): Promise<SessionPayload | null> {
+export async function verifySessionToken(
+  token: string | undefined | null
+): Promise<SessionPayload | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, getSessionSecret(), {
@@ -89,15 +93,17 @@ function isSecureRequest(req: Request): boolean {
 
 /**
  * Opções do cookie de sessão.
- * `sameSite: "lax"` funciona tanto em HTTPS quanto em HTTP local — diferente de
- * `"none"`, que os navegadores rejeitam quando a conexão não é segura.
+ * Preview HTTPS é carregado em iframe cross-site e requer None+Secure; HTTP local
+ * mantém Lax porque os navegadores rejeitam SameSite=None sem Secure.
  */
-export function getSessionCookieOptions(req: Request): Pick<CookieOptions, "httpOnly" | "path" | "sameSite" | "secure"> {
+export function getSessionCookieOptions(
+  req: Request
+): Pick<CookieOptions, "httpOnly" | "path" | "sameSite" | "secure"> {
   const secure = process.env.NODE_ENV === "production" || isSecureRequest(req);
   return {
     httpOnly: true,
     path: "/",
-    sameSite: "lax",
+    sameSite: secure ? "none" : "lax",
     secure,
   };
 }

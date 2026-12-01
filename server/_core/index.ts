@@ -14,6 +14,14 @@ async function startServer() {
   validateEnv();
 
   const app = express();
+  const trustProxyHops = process.env.TRUST_PROXY_HOPS;
+  if (trustProxyHops) {
+    const hops = Number(trustProxyHops);
+    if (!Number.isInteger(hops) || hops < 1 || hops > 5) {
+      throw new Error("TRUST_PROXY_HOPS deve ser um inteiro entre 1 e 5.");
+    }
+    app.set("trust proxy", hops);
+  }
   const server = createServer(app);
 
   // Rota de saúde usada por Railway/Render e monitoramento.
@@ -43,7 +51,10 @@ async function startServer() {
   try {
     await ensureAdminSeed();
   } catch (error) {
-    console.error("⚠️ Não foi possível verificar o administrador inicial:", error);
+    console.error(
+      "⚠️ Não foi possível verificar o administrador inicial:",
+      error
+    );
   }
 
   const port = Number(process.env.PORT || 3000);
@@ -53,11 +64,13 @@ async function startServer() {
     console.log(`🚀 KEVOXX ONLINE`);
     console.log(`📍 Porta: ${port} | Host: ${host}`);
 
-    db.getDb().then(() => {
-      console.log("✅ Banco de dados conectado com sucesso!");
-    }).catch(err => {
-      console.error("⚠️ Banco de dados ainda não conectou:", err);
-    });
+    db.getDb()
+      .then(() => {
+        console.log("✅ Banco de dados conectado com sucesso!");
+      })
+      .catch(err => {
+        console.error("⚠️ Banco de dados ainda não conectou:", err);
+      });
   });
 }
 
