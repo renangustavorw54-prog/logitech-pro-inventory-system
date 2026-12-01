@@ -59,7 +59,7 @@ Extraia o ZIP no seu computador.
 ### Passo 1: Criar Token
 1. Acesse: https://github.com/settings/tokens
 2. Clique em "Generate new token" > "Generate new token (classic)"
-3. Dê um nome: "Logitech Pro Updates"
+3. Dê um nome: "Kevoxx Updates"
 4. Marque: `repo` (Full control of private repositories)
 5. Clique em "Generate token"
 6. **COPIE O TOKEN** (você não verá novamente!)

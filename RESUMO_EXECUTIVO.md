@@ -1,7 +1,7 @@
 # 🚀 RESUMO EXECUTIVO - Melhorias Implementadas
 
-**Sistema:** Logitech Pro Inventory System  
-**Data:** 25/01/2026  
+**Sistema:** Kevoxx — Sistema de Gestão de Estoque
+**Data:** 25/01/2026
 **Novo Valor de Mercado:** R$ 7.000 - R$ 10.000
 
 ---

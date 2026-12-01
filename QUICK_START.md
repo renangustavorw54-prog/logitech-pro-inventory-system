@@ -1,4 +1,4 @@
-# Guia de Instalação Rápida: Controle Fácil de Estoque
+# Guia de Instalação Rápida: Kevoxx
 
 ## Opção 1: Deploy Online (Recomendado - Mais Rápido)
 
@@ -36,7 +36,7 @@ cp .env.example .env
 
 3. **Edite o arquivo `.env` com suas configurações:**
 ```env
-DATABASE_URL=mysql://root:senha123@db:3306/logitech_pro
+DATABASE_URL=mysql://root:senha123@db:3306/kevoxx
 JWT_SECRET=sua_chave_secreta_muito_longa
 NODE_ENV=production
 OWNER_OPEN_ID=seu_admin_id
@@ -79,7 +79,7 @@ pnpm install
 ```
 
 3. **Configure o banco de dados:**
-Crie um banco de dados MySQL chamado `logitech_pro` e anote suas credenciais.
+Crie um banco de dados MySQL chamado `kevoxx` e anote suas credenciais.
 
 4. **Configure as variáveis de ambiente:**
 ```bash

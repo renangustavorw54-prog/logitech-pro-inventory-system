@@ -1,4 +1,4 @@
-# 🚀 Melhorias Implementadas - Sistema de Estoque Logitech Pro
+# 🚀 Melhorias Implementadas - Sistema de Estoque Kevoxx
 
 ## 📋 Resumo Executivo
 
@@ -272,8 +272,8 @@ const url = URL.createObjectURL(blob);
 
 ### 5. Gerar QR Code
 ```typescript
-const { data } = await trpc.products.generateQRCode.useQuery({ 
-  productId: 1 
+const { data } = await trpc.products.generateQRCode.useQuery({
+  productId: 1
 });
 // data.qrCode é uma Data URL pronta para <img src={...} />
 ```

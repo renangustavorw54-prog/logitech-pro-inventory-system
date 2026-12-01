@@ -1,6 +1,6 @@
-# Guia de Instalação - LogiTech Pro
+# Guia de Instalação - Kevoxx
 
-Este documento fornece instruções passo a passo para instalar e configurar o LogiTech Pro em diferentes ambientes.
+Este documento fornece instruções passo a passo para instalar e configurar o Kevoxx em diferentes ambientes.
 
 ## Índice
 
@@ -67,7 +67,7 @@ Edite o arquivo `.env` com suas configurações:
 
 ```env
 # Banco de Dados
-DATABASE_URL=mysql://usuario:senha@localhost:3306/logitech_pro
+DATABASE_URL=mysql://usuario:senha@localhost:3306/kevoxx
 
 # OAuth (obtenha esses valores do seu provedor OAuth)
 VITE_APP_ID=seu_app_id_aqui
@@ -91,18 +91,18 @@ OWNER_OPEN_ID=seu_open_id_do_oauth
 mysql -u root -p
 
 # Crie o banco de dados
-CREATE DATABASE logitech_pro CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE kevoxx CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 # Crie um usuário (opcional, mas recomendado)
-CREATE USER 'logitech'@'localhost' IDENTIFIED BY 'sua_senha_segura';
-GRANT ALL PRIVILEGES ON logitech_pro.* TO 'logitech'@'localhost';
+CREATE USER 'kevoxx'@'localhost' IDENTIFIED BY 'sua_senha_segura';
+GRANT ALL PRIVILEGES ON kevoxx.* TO 'kevoxx'@'localhost';
 FLUSH PRIVILEGES;
 EXIT;
 ```
 
 Atualize a `DATABASE_URL` no `.env`:
 ```env
-DATABASE_URL=mysql://logitech:sua_senha_segura@localhost:3306/logitech_pro
+DATABASE_URL=mysql://logitech:sua_senha_segura@localhost:3306/kevoxx
 ```
 
 **Opção B: TiDB Cloud**
@@ -145,7 +145,7 @@ Você será redirecionado para fazer login através do OAuth.
 ### Pré-requisitos Adicionais
 
 - Servidor com Node.js instalado (VPS, AWS EC2, DigitalOcean, etc.)
-- Domínio próprio (ex: logitech-pro.com)
+- Domínio próprio (ex: seu-dominio.com.br)
 - Certificado SSL/TLS
 - Banco de dados MySQL hospedado (AWS RDS, TiDB Cloud, etc.)
 
@@ -163,7 +163,7 @@ sudo apt install -y nodejs
 npm install -g pnpm
 
 # Crie um usuário para a aplicação
-sudo useradd -m -s /bin/bash logitech
+sudo useradd -m -s /bin/bash kevoxx
 sudo su - logitech
 ```
 
@@ -201,7 +201,7 @@ sudo npm install -g pm2
 cat > ecosystem.config.js << 'EOF'
 module.exports = {
   apps: [{
-    name: 'logitech-pro',
+    name: 'kevoxx',
     script: './dist/index.js',
     instances: 'max',
     exec_mode: 'cluster',
@@ -230,7 +230,7 @@ pm2 save
 sudo apt install -y nginx
 
 # Crie arquivo de configuração
-sudo nano /etc/nginx/sites-available/logitech-pro
+sudo nano /etc/nginx/sites-available/kevoxx
 ```
 
 Adicione:
@@ -256,7 +256,7 @@ server {
 
 ```bash
 # Ative a configuração
-sudo ln -s /etc/nginx/sites-available/logitech-pro /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/kevoxx /etc/nginx/sites-enabled/
 
 # Teste a configuração
 sudo nginx -t
@@ -285,17 +285,17 @@ sudo systemctl start certbot.timer
 
 ```bash
 # Backup manual
-mysqldump -u usuario -p logitech_pro > backup_$(date +%Y%m%d).sql
+mysqldump -u usuario -p kevoxx > backup_$(date +%Y%m%d).sql
 
 # Restaurar backup
-mysql -u usuario -p logitech_pro < backup_20260125.sql
+mysql -u usuario -p kevoxx < backup_20260125.sql
 ```
 
 ### Monitoramento
 
 ```bash
 # Verificar tamanho do banco
-mysql -u usuario -p -e "SELECT table_name, ROUND(((data_length + index_length) / 1024 / 1024), 2) AS size_mb FROM information_schema.tables WHERE table_schema = 'logitech_pro';"
+mysql -u usuario -p -e "SELECT table_name, ROUND(((data_length + index_length) / 1024 / 1024), 2) AS size_mb FROM information_schema.tables WHERE table_schema = 'kevoxx';"
 ```
 
 ## Configuração OAuth
@@ -353,7 +353,7 @@ PORT=3001 pnpm dev
 
 ### Aplicação lenta em produção
 
-1. Verifique os logs: `pm2 logs logitech-pro`
+1. Verifique os logs: `pm2 logs kevoxx`
 2. Aumente os recursos do servidor
 3. Otimize queries do banco de dados
 4. Ative cache de banco de dados

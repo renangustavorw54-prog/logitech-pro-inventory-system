@@ -25,5 +25,9 @@
 - [ ] Backup/restauração do banco pela interface
 - [ ] Notificações de estoque baixo por e-mail/WhatsApp (hoje só na tela de Alertas)
 - [ ] Log de auditoria (quem alterou o quê)
-- [ ] Renomear o pacote de `logitech-pro-web` para `kevoxx` e unificar a marca nos repositórios
+- [x] Renomear o pacote para `kevoxx` e unificar a marca nos documentos deste clone (o caminho remoto antigo do GitHub foi mantido; nenhuma publicação foi feita)
 - [ ] Revogar a chave Stripe `sk_live_` que estava exposta em `MASTER_KEY.md` do repositório privado `logitech-dashboard-clean`
+- [ ] Implementar multi-tenancy com isolamento por empresa antes de hospedar várias empresas no mesmo serviço
+- [ ] Implementar catálogo de planos, limites e checagem de permissões/entitlements no servidor
+- [ ] Integrar cobrança recorrente, webhooks idempotentes, inadimplência, cancelamento e portal do assinante
+- [ ] Criar onboarding self-service e migrar/testar os dados legados com tenant_id

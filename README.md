@@ -1,6 +1,6 @@
 # Kevoxx — Sistema de Gestão de Estoque
 
-Sistema web de controle de estoque para pequenos e médios negócios: produtos, categorias, entradas e saídas, alertas de estoque baixo, relatórios em PDF/Excel, análise financeira (ROI e probabilidade de venda) e gestão de usuários com três níveis de permissão.
+Sistema web de controle de estoque para pequenos e médios negócios: produtos, categorias, entradas e saídas, alertas de estoque baixo, relatórios em PDF/Excel, visão financeira (ROI e heurística simples de probabilidade) e gestão de usuários com três níveis de permissão.
 
 Stack: React 19 + Vite 7 + Tailwind 4 + tRPC 11 + Express + Drizzle ORM + MySQL/MariaDB.
 
@@ -79,6 +79,12 @@ O frontend é servido pelo próprio Express a partir de `dist/public`.
 ## Deploy
 
 Veja o [DEPLOY_GUIDE.md](DEPLOY_GUIDE.md) para Railway, Render e Docker (inclui `docker-compose.yml` com MySQL pronto).
+
+## Situação SaaS e venda
+
+Este clone funciona como uma instalação única. Ainda não tem isolamento multi-tenant, planos, limites por assinatura nem cobrança recorrente; não hospede empresas diferentes na mesma instância antes de implementar e testar esse isolamento no servidor. Os planos em `PRICING.md` são propostas comerciais, não recursos ativos.
+
+Veja [PRICING.md](PRICING.md) para os quatro níveis propostos e [ANALISE_COMERCIAL_KEVOXX.md](ANALISE_COMERCIAL_KEVOXX.md) para benchmark, cenários de renda e arquitetura necessária. A análise financeira atual é descritiva/heurística e não deve ser tratada como previsão de vendas.
 
 ## Scripts
 
